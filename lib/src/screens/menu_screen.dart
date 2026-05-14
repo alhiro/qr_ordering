@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../components/customization_sheet.dart';
 import '../components/menu_item_card.dart';
-import '../models/cart.dart';
 import '../models/menu.dart';
 import '../state/app_scope.dart';
 import '../utils/money.dart';
@@ -146,23 +145,29 @@ class _MenuCategoryList extends StatelessWidget {
 
   Future<void> _addItem(BuildContext context, MenuItem item) async {
     final state = AppScope.of(context);
-    final customizations = await showModalBottomSheet<List<CartCustomization>>(
+    final selection = await showModalBottomSheet<AddToCartSelection>(
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
       builder: (_) => CustomizationSheet(item: item),
     );
 
-    if (customizations == null) {
+    if (selection == null) {
       return;
     }
 
-    state.addToCart(item, customizations);
+    state.addToCart(
+      item,
+      selection.customizations,
+      quantity: selection.quantity,
+    );
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('${item.name} added to cart.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${selection.quantity}x ${item.name} added to cart.'),
+      ),
+    );
   }
 }

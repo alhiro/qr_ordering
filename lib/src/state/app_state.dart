@@ -75,8 +75,20 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addToCart(MenuItem item, List<CartCustomization> customizations) {
-    final line = CartLine.create(item: item, customizations: customizations);
+  void addToCart(
+    MenuItem item,
+    List<CartCustomization> customizations, {
+    int quantity = 1,
+  }) {
+    if (quantity <= 0) {
+      return;
+    }
+
+    final line = CartLine.create(
+      item: item,
+      customizations: customizations,
+      quantity: quantity,
+    );
     final existingIndex = _cart.indexWhere(
       (cartLine) => cartLine.id == line.id,
     );
@@ -85,7 +97,9 @@ class AppState extends ChangeNotifier {
       _cart.add(line);
     } else {
       final existing = _cart[existingIndex];
-      _cart[existingIndex] = existing.copyWith(quantity: existing.quantity + 1);
+      _cart[existingIndex] = existing.copyWith(
+        quantity: existing.quantity + quantity,
+      );
     }
     notifyListeners();
   }

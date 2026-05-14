@@ -90,6 +90,11 @@ class CartScreen extends StatelessWidget {
 
   Future<void> _submit(BuildContext context) async {
     final state = AppScope.of(context);
+    final confirmed = await _showOrderConfirmation(context);
+    if (!context.mounted || !confirmed) {
+      return;
+    }
+
     final order = await state.submitOrder();
     if (!context.mounted || order == null) {
       return;
@@ -97,6 +102,109 @@ class CartScreen extends StatelessWidget {
 
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => const OrderTrackingScreen()),
+    );
+  }
+
+  Future<bool> _showOrderConfirmation(BuildContext context) async {
+    final state = AppScope.of(context);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirm order'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Table ${state.tableId ?? '-'}'),
+                  const SizedBox(height: 12),
+                  for (final line in state.cart) _ConfirmationLine(line: line),
+                  const Divider(height: 24),
+                  Row(
+                    children: [
+                      const Text('Subtotal'),
+                      const Spacer(),
+                      Text(
+                        formatMoney(state.subtotal),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  if (state.customerNote.trim().isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('Note', style: Theme.of(context).textTheme.labelLarge),
+                    Text(state.customerNote.trim()),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Review cart'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              icon: const Icon(Icons.check),
+              label: const Text('Confirm'),
+            ),
+          ],
+        );
+      },
+    );
+
+    return result ?? false;
+  }
+}
+
+class _ConfirmationLine extends StatelessWidget {
+  const _ConfirmationLine({required this.line});
+
+  final CartLine line;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  '${line.quantity}x ${line.item.name}',
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Text(formatMoney(line.lineTotal)),
+            ],
+          ),
+          if (line.customizations.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                line.customizations
+                    .map(
+                      (customization) =>
+                          '${customization.groupName}: ${customization.option.name}',
+                    )
+                    .join('\n'),
+                style: textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

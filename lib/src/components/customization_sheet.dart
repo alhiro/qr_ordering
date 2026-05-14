@@ -3,6 +3,17 @@ import 'package:flutter/material.dart';
 import '../models/cart.dart';
 import '../models/menu.dart';
 import '../utils/money.dart';
+import 'quantity_stepper.dart';
+
+class AddToCartSelection {
+  const AddToCartSelection({
+    required this.quantity,
+    required this.customizations,
+  });
+
+  final int quantity;
+  final List<CartCustomization> customizations;
+}
 
 class CustomizationSheet extends StatefulWidget {
   const CustomizationSheet({super.key, required this.item});
@@ -16,6 +27,7 @@ class CustomizationSheet extends StatefulWidget {
 class _CustomizationSheetState extends State<CustomizationSheet> {
   final Map<int, CartCustomization> _selectedByOptionId =
       <int, CartCustomization>{};
+  int _quantity = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +85,36 @@ class _CustomizationSheetState extends State<CustomizationSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Quantity',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                QuantityStepper(
+                  value: _quantity,
+                  semanticLabel: '${item.name} quantity',
+                  onChanged: (value) {
+                    if (value < 1) {
+                      return;
+                    }
+                    setState(() => _quantity = value);
+                  },
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: _canAdd ? _submit : null,
                 icon: const Icon(Icons.add_shopping_cart),
-                label: Text('Add ${formatMoney(_unitTotal)}'),
+                label: Text('Add ${formatMoney(_lineTotal)}'),
               ),
             ),
           ],
@@ -96,6 +131,8 @@ class _CustomizationSheetState extends State<CustomizationSheet> {
         );
   }
 
+  double get _lineTotal => _unitTotal * _quantity;
+
   bool get _canAdd {
     return widget.item.customizationGroups.every((group) {
       if (!group.required) {
@@ -108,7 +145,12 @@ class _CustomizationSheetState extends State<CustomizationSheet> {
   }
 
   void _submit() {
-    Navigator.of(context).pop(_selectedByOptionId.values.toList());
+    Navigator.of(context).pop(
+      AddToCartSelection(
+        quantity: _quantity,
+        customizations: _selectedByOptionId.values.toList(),
+      ),
+    );
   }
 }
 
